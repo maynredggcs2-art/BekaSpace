@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BekaSpace ❄️</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --ice:#e8f7ff; --frost:#9fd8ff; --accent:#5ecbff; --accent2:#2f8fe0;
+  --card:rgba(255,255,255,.08); --line:rgba(180,230,255,.22);
+  --ok:#7dffb2; --danger:#ff7a96; --muted:rgba(232,247,255,.6);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ice);
+  background:radial-gradient(circle at 50% -10%,#24508f 0%,#0e2347 45%,#050d1c 100%);
+  overflow-x:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:14px 14px 96px}
+
+header{text-align:center;padding:14px 0 10px}
+header h1{font-size:24px;letter-spacing:.5px;text-shadow:0 0 16px rgba(120,210,255,.7)}
+header p{font-size:13px;color:var(--muted);margin-top:4px}
+
+.glass{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.glass + .glass, .list > * + *{margin-top:10px}
+
+input,select,textarea{
+  width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ice);font-size:15px;outline:none;
+}
+input::placeholder{color:var(--muted)}
+input:focus{border-color:var(--accent)}
+
+.btn{
+  border:none;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 6px 18px rgba(47,143,224,.35);transition:transform .15s, opacity .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid var(--line)}
+.btn.ok{background:linear-gradient(135deg,#4ee39a,#2bb37a)}
+.btn.bad{background:linear-gradient(135deg,#ff8ea3,#e0566f)}
+.btn.small{padding:8px 12px;font-size:13px}
+
+.seg{display:flex;gap:8px;margin:12px 0}
+.seg .btn{flex:1;background:rgba(255,255,255,.07);box-shadow:none;border:1px solid var(--line)}
+.seg .btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+
+.mod{display:flex;gap:12px;align-items:center;cursor:pointer}
+.mod .ico{
+  width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;flex:0 0 52px;
+  background:linear-gradient(160deg,rgba(158,226,255,.35),rgba(40,100,170,.25));border:1px solid var(--line);
+}
+.mod .info{flex:1;min-width:0}
+.mod .title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line)}
+.badge.free{color:var(--ok)}
+.badge.paid{color:var(--frost)}
+
+.status{font-size:12px;padding:3px 9px;border-radius:999px}
+.st-free{background:rgba(125,255,178,.15);color:var(--ok)}
+.st-pending{background:rgba(255,220,120,.15);color:#ffe08a}
+.st-approved{background:rgba(94,203,255,.18);color:var(--accent)}
+.st-rejected{background:rgba(255,122,150,.16);color:var(--danger)}
+
+.tabs{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));
+  z-index:5;display:flex;gap:6px;padding:6px;border-radius:20px;background:rgba(10,25,55,.7);
+  border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.tabs button{
+  border:none;background:transparent;color:var(--muted);padding:9px 14px;border-radius:14px;font-size:13px;cursor:pointer;
+}
+.tabs button.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(47,143,224,.4)}
+.tabs button[hidden]{display:none}
+
+.view{display:none}
+.view.active{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.stat b{display:block;font-size:20px;margin-top:4px}
+.stat span{font-size:12px;color:var(--muted)}
+
+.modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(3,8,20,.6);backdrop-filter:blur(4px)}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#183a6e,#0b1d3a);border:1px solid var(--line);border-bottom:none;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet h2{font-size:18px;margin-bottom:8px}
+.sheet p{font-size:14px;line-height:1.5;color:var(--muted);margin-bottom:10px}
+.sheet .card-num{font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:1px;background:rgba(255,255,255,.07);border-radius:12px;padding:12px;text-align:center;margin:8px 0;color:var(--ice)}
+.toast{
+  position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;background:rgba(10,25,55,.92);
+  border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:14px;display:none;max-width:90%;text-align:center;
+}
+.toast.show{display:block;animation:fade .25s ease}
+.loader{width:28px;height:28px;margin:30px auto;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none !important}
+.lbl{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+#mod-form input[type=file]{padding:10px;font-size:13px}
+#mod-form input[type=file]::file-selector-button{
+  border:none;border-radius:10px;padding:7px 12px;margin-right:10px;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+}
+#mod-form textarea{resize:vertical;font-family:inherit}
+#mod-submit:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<div class="wrap">
+  <header>
+    <h1>❄️ BekaSpace</h1>
+    <p id="greet">Qishki mod do‘koni</p>
+  </header>
+
+  <!-- MODLAR -->
+  <section class="view active" id="view-mods">
+    <input class="search" id="search" placeholder="🔍 Mod yoki o‘yin nomini qidiring">
+    <div class="seg">
+      
+      <button class="btn" data-filter="free">🆓 Tekin</button>
+      <button class="btn" data-filter="paid">💎 Pullik</button>
+    </div>
+    <div id="mods" class="list"><div class="loader"></div></div>
+  </section>
+
+  <!-- XARIDLAR -->
+  <section class="view" id="view-history">
+    <div id="history" class="list"><div class="loader"></div></div>
+  </section>
+
+  <!-- ADMIN (faqat serverda is_admin=true bo‘lsa ko‘rinadi) -->
+  <section class="view" id="view-admin">
+    <div class="stats" id="stats"></div>
+    <div class="seg" style="margin-top:14px">
+      <button class="btn active" data-atab="checks">🧾 Cheklar</button>
+      <button class="btn" data-atab="add">➕ Mod qo‘shish</button>
+    </div>
+
+    <div id="admin-checks">
+      <div id="pending" class="list"></div>
+    </div>
+
+    <div id="admin-add" class="hidden">
+      <form class="glass" id="mod-form" autocomplete="off">
+        <label class="lbl">Mod nomi</label>
+        <input name="title" required maxlength="120" placeholder="Masalan: Snow Pack">
+
+        <label class="lbl">O‘yin nomi</label>
+        <input name="game" required maxlength="120" placeholder="Masalan: Minecraft">
+
+        <label class="lbl">Tavsif</label>
+        <textarea name="description" rows="3" required maxlength="1500" placeholder="Mod haqida qisqacha"></textarea>
+
+        <label class="lbl">Narxi (so‘m, 0 = tekin)</label>
+        <input name="price" type="number" min="0" step="1" value="0" required>
+
+        <label class="lbl">Mod fayli</label>
+        <input type="file" name="file" required>
+
+        <label class="lbl">O‘rnatish videosi (ixtiyoriy)</label>
+        <input type="file" name="video" accept="video/*">
+
+        <button class="btn" type="submit" style="width:100%;margin-top:14px" id="mod-submit">📤 Saqlash</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button class="active" data-tab="mods">🎮 Modlar</button>
+  <button data-tab="history">📜 Xaridlar</button>
+  <button data-tab="admin" id="tab-admin" hidden>🛠 Admin</button>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== Sozlamalar ===================== */
+// Backend (bot API) manzili. Masalan: "https://your-app.repl.co"
+const API_BASE = window.BEKA_API || "";
+const BOT_USERNAME = window.BEKA_BOT || "";
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#0e2347"); }
+const INIT_DATA = tg ? tg.initData : "";
+
+/* ===================== Yordamchilar ===================== */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = (n) => Number(n) === 0 ? "🆓 Bepul" : Number(n).toLocaleString("uz-UZ").replace(/,/g, " ") + " so‘m";
+
+function toast(msg, ms = 2400) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+async function api(path, { method = "GET", body } = {}) {
+  const res = await fetch(API_BASE + path, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Init-Data": INIT_DATA },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Xatolik yuz berdi");
+  return data;
+}
+
+function openModal(html) { $("#sheet").innerHTML = html; $("#modal").classList.add("open"); }
+function closeModal() { $("#modal").classList.remove("open"); }
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+
+/* ===================== Qor animatsiyasi ===================== */
+(function snow() {
+  const c = document.getElementById("snow"), x = c.getContext("2d");
+  let w, h, flakes = [];
+  function resize() {
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    const n = Math.min(90, Math.floor(w * h / 9000));
+    flakes = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: Math.random() * 2.2 + .6, s: Math.random() * .6 + .25, d: Math.random() * Math.PI * 2,
+    }));
+  }
+  function frame() {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = "rgba(230,248,255,.85)";
+    for (const f of flakes) {
+      f.d += .01; f.y += f.s; f.x += Math.sin(f.d) * .4;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2); x.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize", resize); resize(); frame();
+})();
+
+/* ===================== Holat ===================== */
+let allMods = [];
+let currentFilter = "all";
+let me = { is_admin: false, first_name: "" };
+
+/* ===================== Tablar ===================== */
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.addEventListener("click", () => showTab(btn.dataset.tab));
+});
+
+function showTab(name) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  if (name === "history") loadHistory();
+  if (name === "admin" && me.is_admin) loadAdmin();
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+
+/* ===================== Modlar ===================== */
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+  currentFilter = currentFilter === b.dataset.filter ? "all" : b.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active", x.dataset.filter === currentFilter));
+  renderMods();
+}));
+$("#search").addEventListener("input", renderMods);
+
+async function loadMods() {
+  try {
+    allMods = await api("/api/mods");
+    renderMods();
+  } catch (err) {
+    $("#mods").innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
+  }
+}
+
+function renderMods() {
+  const q = $("#search").value.trim().toLowerCase();
+  const list = allMods.filter(m => {
+    if (currentFilter === "free" && m.price !== 0) return false;
+    if (currentFilter === "paid" && m.price === 0) return false;
+    if (!q) return true;
+    return (m.title + " " + m.game).toLowerCase().includes(q);
+  });
+  if (!list.length) { $("#mods").innerHTML = `<div class="empty">❄️ Mod topilmadi</div>`; return; }
+  $("#mods").innerHTML = list.map(m => `
+    <div class="glass mod" data-id="${m.id}">
+      <div class="ico">${m.price === 0 ? "🆓" : "💎"}</div>
+      <div class="info">
+        <div class="title">${esc(m.title)}</div>
+        <div class="sub">🎮 ${esc(m.game)}</div>
+        <div style="margin-top:6px"><span class="badge ${m.price === 0 ? "free" : "paid"}">${money(m.price)}</span></div>
+      </div>
+      <div style="opacity:.6">›</div>
+    </div>`).join("");
+  document.querySelectorAll("#mods .mod").forEach(el => el.addEventListener("click", () => openMod(Number(el.dataset.id))));
+}
+
+function openMod(id) {
+  const m = allMods.find(x => x.id === id);
+  if (!m) return;
+  const isFree = m.price === 0;
+  openModal(`
+    <h2>${esc(m.title)}</h2>
+    <p>🎮 ${esc(m.game)} · ${money(m.price)}</p>
+    <p>${esc(m.description)}</p>
+    <button class="btn" style="width:100%" id="act">${isFree ? "📥 Yuklab olish" : "💳 Sotib olish"}</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Yopish</button>
+  `);
+  $("#act").addEventListener("click", () => isFree ? downloadFree(m) : buyMod(m));
+}
+
+async function downloadFree(m) {
+  try {
+    const r = await api("/api/download", { method: "POST", body: { mod_id: m.id } });
+    closeModal();
+    toast(r.message || "✅ Fayl botga yuborildi");
+    if (tg) setTimeout(() => tg.close(), 1200);
+  } catch (err) { toast("⚠️ " + err.message); }
+}
+
+async function buyMod(m) {
+  try {
+    const r = await api("/api/buy", { method: "POST", body: { mod_id: m.id } });
+    if (r.status === "approved") { closeModal(); toast("✅ Sizda bu mod bor. Bot orqali qayta yuboriladi."); return; }
+    if (r.status === "pending") { closeModal(); toast("⏳ Chekingiz tekshirilmoqda."); return; }
+    // r.status === "card"
+    const num = String(r.card.number).replace(/(\d{4})(?=\d)/g, "$1 ");
+    openModal(`
+      <h2>💳 To‘lov</h2>
+      <p>Summa: <b>${money(m.price)}</b></p>
+      <div class="card-num" id="cardnum">${esc(num)}</div>
+      <p>Karta egasi: <b>${esc(r.card.holder)}</b></p>
+      <p>To‘lovdan keyin <b>chek</b>ni botga yuboring. Admin tasdiqlagach mod avtomatik yuboriladi.</p>
+      <button class="btn" style="width:100%" id="copy">📋 Raqamni nusxalash</button>
+      ${BOT_USERNAME ? `<button class="btn ghost" style="width:100%;margin-top:8px" id="goBot">🤖 Botga o‘tish</button>` : ""}
+    `);
+    $("#copy").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(r.card.number); toast("✅ Nusxalandi"); }
+      catch { toast("⚠️ Nusxalab bo‘lmadi"); }
+    });
+    const gb = $("#goBot");
+    if (gb) gb.addEventListener("click", () => tg ? tg.openTelegramLink(`https://t.me/${BOT_USERNAME}`) : window.open(`https://t.me/${BOT_USERNAME}`));
+  } catch (err) { toast("⚠️ " + err.message); }
+}
+
+/* ===================== Xaridlar tarixi ===================== */
+const STATUS = {
+  free: ["st-free", "🆓 Yuklab olingan"],
+  pending: ["st-pending", "⏳ Tekshirilmoqda"],
+  approved: ["st-approved", "✅ Tasdiqlangan"],
+  rejected: ["st-rejected", "❌ Rad etilgan"],
+};
+
+async function loadHistory() {
+  $("#history").innerHTML = `<div class="loader"></div>`;
+  try {
+    const rows = await api("/api/purchases");
+    if (!rows.length) { $("#history").innerHTML = `<div class="empty">Hali xaridlar yo‘q ❄️</div>`; return; }
+    $("#history").innerHTML = rows.map(r => {
+      const [cls, label] = STATUS[r.status] || ["", r.status];
+      return `
+        <div class="glass">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+            <div class="title" style="font-weight:700">${esc(r.title)}</div>
+            <span class="status ${cls}">${label}</span>
+          </div>
+          <div class="sub" style="font-size:12px;color:var(--muted);margin-top:6px">${esc(r.created_at)}</div>
+        </div>`;
+    }).join("");
+  } catch (err) {
+    $("#history").innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
+  }
+}
+
+/* ===================== Admin (faqat ruxsat etilgan foydalanuvchi) ===================== */
+async function loadAdmin() {
+  $("#stats").innerHTML = `<div class="loader" style="grid-column:1/-1"></div>`;
+  try {
+    const s = await api("/api/admin/stats");
+    $("#stats").innerHTML = [
+      ["👥 Foydalanuvchilar", s.users],
+      ["💎 Pullik modlar", s.paid_mods],
+      ["🆓 Tekin modlar", s.free_mods],
+      ["🧾 Kutilayotgan", s.pending],
+      ["✅ Tasdiqlangan", s.approved],
+      ["💰 Tushum", money(s.revenue)],
+    ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+    await loadPending();
+  } catch (err) {
+    $("#stats").innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
+  }
+}
+
+async function loadPending() {
+  const rows = await api("/api/admin/pending");
+  if (!rows.length) { $("#pending").innerHTML = `<div class="empty">🧾 Kutilayotgan cheklar yo‘q</div>`; return; }
+  $("#pending").innerHTML = rows.map(r => `
+    <div class="glass" data-pid="${r.id}">
+      <div class="title" style="font-weight:700">#${r.id} · ${esc(r.title)}</div>
+      <div class="sub" style="font-size:12px;color:var(--muted);margin:4px 0 10px">
+        👤 ${esc(r.user_name)} · ${money(r.price)}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ok small" style="flex:1" data-act="ok">✅ Tasdiqlash</button>
+        <button class="btn bad small" style="flex:1" data-act="no">❌ Rad etish</button>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("#pending [data-act]").forEach(btn => btn.addEventListener("click", async () => {
+    const card = btn.closest("[data-pid]");
+    const pid = Number(card.dataset.pid);
+    btn.disabled = true;
+    try {
+      const r = await api("/api/admin/decide", { method: "POST", body: { purchase_id: pid, action: btn.dataset.act } });
+      toast(r.message || "✅ Bajarildi");
+      card.remove();
+      if (!$("#pending").children.length) loadPending();
+    } catch (err) { toast("⚠️ " + err.message); btn.disabled = false; }
+  }));
+}
+
+/* ===================== Admin: mod qo‘shish (fayl + video yuklash) ===================== */
+const MAX_UPLOAD = 50 * 1024 * 1024; // Telegram Bot API cheklovi: 50 MB
+
+document.querySelectorAll("[data-atab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-atab]").forEach(x => x.classList.toggle("active", x === b));
+  $("#admin-checks").classList.toggle("hidden", b.dataset.atab !== "checks");
+  $("#admin-add").classList.toggle("hidden", b.dataset.atab !== "add");
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}));
+
+// Fayl serverga yuboriladi; server uni Telegram’ga yuklab file_id qaytaradi
+async function uploadFile(file, kind) {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("kind", kind); // "document" yoki "video"
+  const res = await fetch(API_BASE + "/api/admin/upload", {
+    method: "POST",
+    headers: { "X-Init-Data": INIT_DATA },
+    body: fd,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Yuklashda xato");
+  return data.file_id;
+}
+
+$("#mod-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  const v = (name) => f.elements[name].value.trim();
+  const fileInput = f.elements["file"];
+  const videoInput = f.elements["video"];
+  const btn = $("#mod-submit");
+
+  const modFile = fileInput.files[0];
+  const videoFile = videoInput.files[0];
+  if (!modFile) { toast("⚠️ Mod faylini tanlang"); return; }
+  if (modFile.size > MAX_UPLOAD || (videoFile && videoFile.size > MAX_UPLOAD)) {
+    toast("⚠️ Fayl 50 MB dan katta bo‘lmasligi kerak"); return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "⏳ Yuklanmoqda...";
+  try {
+    const fileId = await uploadFile(modFile, "document");
+    const videoId = videoFile ? await uploadFile(videoFile, "video") : null;
+
+    await api("/api/admin/mods", {
+      method: "POST",
+      body: {
+        title: v("title"),
+        game: v("game"),
+        description: v("description"),
+        price: Number(f.elements["price"].value || 0),
+        file_id: fileId,
+        video_id: videoId,
+      },
+    });
+
+    toast("✅ Mod saqlandi");
+    f.reset();
+    allMods = await api("/api/mods");
+    renderMods();
+  } catch (err) {
+    toast("⚠️ " + err.message, 3500);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📤 Saqlash";
+  }
+});
+
+/* ===================== Ishga tushirish ===================== */
+async function init() {
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    $("#greet").textContent = `Salom, ${tg.initDataUnsafe.user.first_name}! Qishki modlar tayyor ❄️`;
+  }
+  // Admin tugmasi faqat serverda is_admin=true bo‘lganda ochiladi.
+  // Bu yerdagi tekshiruv faqat ko‘rinish uchun; haqiqiy huquq serverda tekshiriladi.
+  try {
+    me = await api("/api/me");
+    $("#tab-admin").hidden = !me.is_admin;
+  } catch { $("#tab-admin").hidden = true; }
+  loadMods();
+}
+init();
+</script>
+</body>
+</html>
